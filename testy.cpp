@@ -8,7 +8,9 @@
 
 using namespace std;
 
-// ---- TESTY: swapWsk ----
+// ============================================================================
+// 1. TESTY: swapWsk<T>(T* a, T* b)
+// ============================================================================
 
 TEST_CASE("swapWsk: zamienia dwie różne dodatnie liczby (AAA)") {
     // Arrange – przygotuj dane wejściowe i wyniki oczekiwane
@@ -25,7 +27,17 @@ TEST_CASE("swapWsk: zamienia dwie różne dodatnie liczby (AAA)") {
     CHECK(y == oczekiwaneY);
 }
 
-TEST_CASE("swapWsk: liczby ujemne i zero") {
+TEST_CASE("swapWsk: dwie liczby ujemne") {
+    int x = -10;
+    int y = -3;
+
+    swapWsk(&x, &y);
+
+    CHECK(x == -3);
+    CHECK(y == -10);
+}
+
+TEST_CASE("swapWsk: liczba ujemna i zero") {
     int x = -15;
     int y = 0;
 
@@ -74,23 +86,93 @@ TEST_CASE("swapWsk: podwójna zamiana przywraca wartości początkowe") {
     CHECK(y == -9);
 }
 
-TEST_CASE("swapWsk: przekazanie nullptr zgłasza wyjątek invalid_argument") {
+TEST_CASE("swapWsk: zamiana pierwszego i ostatniego elementu tablicy") {
+    int t[] = {10, 20, 30, 40};
+
+    swapWsk(&t[0], &t[3]);
+
+    CHECK(t[0] == 40);
+    CHECK(t[1] == 20);
+    CHECK(t[2] == 30);
+    CHECK(t[3] == 10);
+}
+
+TEST_CASE("swapWsk: poprawne wskaźniki (REQUIRE) nie zgłaszają wyjątku") {
+    int x = 1;
+    int y = 2;
+    int* p1 = &x;
+    int* p2 = &y;
+
+    REQUIRE(p1 != nullptr);
+    REQUIRE(p2 != nullptr);
+    CHECK_NOTHROW(swapWsk(p1, p2));
+    CHECK(*p1 == 2);
+    CHECK(*p2 == 1);
+}
+
+TEST_CASE("swapWsk: przekazanie nullptr dla int zgłasza invalid_argument") {
     int x = 10;
 
     CHECK_THROWS_AS(swapWsk<int>(nullptr, &x), invalid_argument);
+    CHECK(x == 10); // nieudane wywołanie nie modyfikuje zmiennej
+
     CHECK_THROWS_AS(swapWsk<int>(&x, nullptr), invalid_argument);
+    CHECK(x == 10);
+
     CHECK_THROWS_AS(swapWsk<int>(nullptr, nullptr), invalid_argument);
-    CHECK(x == 10); // zmienna nie powinna zostać zmodyfikowana
 }
 
-TEST_CASE("swapWsk: poprawne wskaźniki nie zgłaszają wyjątku") {
-    int x = 1;
-    int y = 2;
+TEST_CASE("swapWsk (double): zamiana, aliasowanie i nullptr") {
+    double a = -3.5;
+    double b = 0.0;
 
-    CHECK_NOTHROW(swapWsk(&x, &y));
+    swapWsk(&a, &b);
+    CHECK(a == doctest::Approx(0.0));
+    CHECK(b == doctest::Approx(-3.5));
+
+    swapWsk(&a, &a);
+    CHECK(a == doctest::Approx(0.0));
+
+    CHECK_THROWS_AS(swapWsk<double>(nullptr, &a), invalid_argument);
+    CHECK_THROWS_AS(swapWsk<double>(&a, nullptr), invalid_argument);
 }
 
-// ---- TESTY: swapRef ----
+TEST_CASE("swapWsk (char): zamiana znaków i nullptr") {
+    char a = 'A';
+    char b = 'z';
+
+    swapWsk(&a, &b);
+    CHECK(a == 'z');
+    CHECK(b == 'A');
+
+    CHECK_THROWS_AS(swapWsk<char>(nullptr, &b), invalid_argument);
+}
+
+TEST_CASE("swapWsk (string): pusty napis, dwa niepuste, aliasowanie i nullptr") {
+    string pusty;
+    string tekst = "pierwszy";
+
+    swapWsk(&pusty, &tekst);
+    CHECK_FALSE(pusty.empty());
+    CHECK(pusty == "pierwszy");
+    CHECK(tekst.empty());
+
+    string s1 = "ala";
+    string s2 = "kot";
+    swapWsk(&s1, &s2);
+    CHECK(s1 == "kot");
+    CHECK(s2 == "ala");
+
+    swapWsk(&s1, &s1);
+    CHECK(s1 == "kot");
+
+    CHECK_THROWS_AS(swapWsk<string>(&s1, nullptr), invalid_argument);
+    CHECK_THROWS_AS(swapWsk<string>(nullptr, &s2), invalid_argument);
+}
+
+// ============================================================================
+// 2. TESTY: swapRef<T>(T& a, T& b)
+// ============================================================================
 
 TEST_CASE("swapRef: zamienia dwie różne dodatnie liczby (AAA)") {
     // Arrange
@@ -107,7 +189,17 @@ TEST_CASE("swapRef: zamienia dwie różne dodatnie liczby (AAA)") {
     CHECK(y == oczekiwaneY);
 }
 
-TEST_CASE("swapRef: liczby ujemne i zero") {
+TEST_CASE("swapRef: dwie liczby ujemne") {
+    int x = -7;
+    int y = -2;
+
+    swapRef(x, y);
+
+    CHECK(x == -2);
+    CHECK(y == -7);
+}
+
+TEST_CASE("swapRef: liczba ujemna i zero") {
     int x = -100;
     int y = 0;
 
@@ -125,6 +217,16 @@ TEST_CASE("swapRef: wartości brzegowe typu int (INT_MIN i INT_MAX)") {
 
     CHECK(x == numeric_limits<int>::max());
     CHECK(y == numeric_limits<int>::min());
+}
+
+TEST_CASE("swapRef: dwie różne zmienne o tej samej wartości") {
+    int x = 42;
+    int y = 42;
+
+    swapRef(x, y);
+
+    CHECK(x == 42);
+    CHECK(y == 42);
 }
 
 TEST_CASE("swapRef: aliasowanie (ta sama zmienna)") {
@@ -157,27 +259,81 @@ TEST_CASE("swapRef: zamiana pierwszego i ostatniego elementu tablicy") {
     CHECK(t[3] == 10);
 }
 
-TEST_CASE("swapWsk i swapRef: naprzemienne wywołanie przywraca stan początkowy") {
-    int x = 1;
-    int y = 2;
+TEST_CASE("swapRef: nie zgłasza wyjątku") {
+    int x = 3;
+    int y = 8;
 
-    swapWsk(&x, &y);
-    CHECK(x == 2);
-    CHECK(y == 1);
-
-    swapRef(x, y);
-    CHECK(x == 1);
-    CHECK(y == 2);
+    CHECK_NOTHROW(swapRef(x, y));
+    CHECK(x == 8);
+    CHECK(y == 3);
 }
 
-// ---- TESTY: sortujPareRef ----
+TEST_CASE("swapRef (double): zamiana i aliasowanie") {
+    double a = -3.5;
+    double b = 0.0;
 
-TEST_CASE("sortujPareRef: zamienia gdy pierwsza wartość jest większa") {
+    swapRef(a, b);
+    CHECK(a == doctest::Approx(0.0));
+    CHECK(b == doctest::Approx(-3.5));
+
+    swapRef(a, a);
+    CHECK(a == doctest::Approx(0.0));
+}
+
+TEST_CASE("swapRef (char): zamiana różnych i równych znaków") {
+    char a = 'A';
+    char b = 'z';
+
+    swapRef(a, b);
+    CHECK(a == 'z');
+    CHECK(b == 'A');
+
+    char c = 'X';
+    swapRef(c, c);
+    CHECK(c == 'X');
+}
+
+TEST_CASE("swapRef (string): zamiana pustego i niepustego napisu") {
+    string a;
+    string b = "AiSD";
+
+    swapRef(a, b);
+
+    CHECK_FALSE(a.empty());
+    CHECK(a == "AiSD");
+    CHECK(b.empty());
+}
+
+TEST_CASE("swapRef (string): dwa puste napisy, dwa niepuste i aliasowanie") {
+    string p1;
+    string p2;
+    swapRef(p1, p2);
+    CHECK(p1.empty());
+    CHECK(p2.empty());
+
+    string s1 = "start";
+    string s2 = "koniec";
+    swapRef(s1, s2);
+    CHECK(s1 == "koniec");
+    CHECK(s2 == "start");
+
+    swapRef(s1, s1);
+    CHECK(s1 == "koniec");
+}
+
+// ============================================================================
+// 3. TESTY: sortujPareRef(int& mniejszy, int& wiekszy)
+// ============================================================================
+
+TEST_CASE("sortujPareRef: zamienia gdy pierwsza wartość jest większa (AAA)") {
+    // Arrange
     int a = 10;
     int b = -3;
 
+    // Act
     sortujPareRef(a, b);
 
+    // Assert
     CHECK(a == -3);
     CHECK(b == 10);
 }
@@ -192,14 +348,48 @@ TEST_CASE("sortujPareRef: brak zmian gdy para jest już posortowana") {
     CHECK(b == 8);
 }
 
-TEST_CASE("sortujPareRef: przypadek brzegowy gdy obie wartości są równe") {
-    int a = 5;
-    int b = 5;
+TEST_CASE("sortujPareRef: dwie liczby ujemne") {
+    int a = -2;
+    int b = -10;
 
     sortujPareRef(a, b);
 
-    CHECK(a == 5);
-    CHECK(b == 5);
+    CHECK(a == -10);
+    CHECK(b == -2);
+}
+
+TEST_CASE("sortujPareRef: granice warunku (b - 1, b, b + 1)") {
+    int a1 = 4, b1 = 5;
+    sortujPareRef(a1, b1);
+    CHECK(a1 == 4);
+    CHECK(b1 == 5);
+
+    int a2 = 5, b2 = 5;
+    sortujPareRef(a2, b2);
+    CHECK(a2 == 5);
+    CHECK(b2 == 5);
+
+    int a3 = 6, b3 = 5;
+    sortujPareRef(a3, b3);
+    CHECK(a3 == 5);
+    CHECK(b3 == 6);
+}
+
+TEST_CASE("sortujPareRef: przypadki z zerem") {
+    int a = 0, b = -1;
+    sortujPareRef(a, b);
+    CHECK(a == -1);
+    CHECK(b == 0);
+
+    int c = 1, d = 0;
+    sortujPareRef(c, d);
+    CHECK(c == 0);
+    CHECK(d == 1);
+
+    int e = 0, f = 0;
+    sortujPareRef(e, f);
+    CHECK(e == 0);
+    CHECK(f == 0);
 }
 
 TEST_CASE("sortujPareRef: wartości brzegowe INT_MAX i INT_MIN") {
@@ -212,69 +402,52 @@ TEST_CASE("sortujPareRef: wartości brzegowe INT_MAX i INT_MIN") {
     CHECK(b == numeric_limits<int>::max());
 }
 
-// ---- TESTY: przypadki brzegowe ----
+TEST_CASE("sortujPareRef: aliasowanie (ta sama zmienna)") {
+    int x = 15;
 
-TEST_CASE("swapRef (double): zamiana liczb zmiennoprzecinkowych") {
-    double a = -3.5;
-    double b = 0.0;
+    sortujPareRef(x, x);
 
-    swapRef(a, b);
-
-    CHECK(a == doctest::Approx(0.0));
-    CHECK(b == doctest::Approx(-3.5));
+    CHECK(x == 15);
 }
 
-TEST_CASE("swapWsk (double): zamiana oraz wyjątek dla nullptr") {
-    double a = 1.25;
-    double b = 9.75;
+TEST_CASE("sortujPareRef: idempotentność (drugie wywołanie nie zmienia wyniku)") {
+    int a = 9;
+    int b = 3;
 
-    swapWsk(&a, &b);
-    CHECK(a == doctest::Approx(9.75));
-    CHECK(b == doctest::Approx(1.25));
+    sortujPareRef(a, b);
+    sortujPareRef(a, b);
 
-    CHECK_THROWS_AS(swapWsk<double>(nullptr, &a), invalid_argument);
+    CHECK(a == 3);
+    CHECK(b == 9);
 }
 
-TEST_CASE("swapRef (char): zamiana znaków") {
-    char a = 'A';
-    char b = 'z';
+TEST_CASE("sortujPareRef: porządkowanie elementów tablicy i brak wyjątku") {
+    int t[] = {20, 5, 100};
 
-    swapRef(a, b);
-
-    CHECK(a == 'z');
-    CHECK(b == 'A');
+    CHECK_NOTHROW(sortujPareRef(t[0], t[1]));
+    CHECK(t[0] == 5);
+    CHECK(t[1] == 20);
+    CHECK(t[2] == 100);
 }
 
-TEST_CASE("swapRef (string): zamiana pustego i niepustego napisu") {
-    string a = "";
-    string b = "AiSD";
+// ============================================================================
+// 4. TESTY WSPÓŁPRACY FUNKCJI
+// ============================================================================
 
-    swapRef(a, b);
+TEST_CASE("swapWsk, swapRef i sortujPareRef: wspólny scenariusz użycia") {
+    int x = 1;
+    int y = 2;
 
-    CHECK(a == "AiSD");
-    CHECK(b.empty());
-}
+    swapWsk(&x, &y);
+    CHECK(x == 2);
+    CHECK(y == 1);
 
-TEST_CASE("swapRef (string): zamiana dwóch pustych napisów i aliasowanie") {
-    string p1;
-    string p2;
-    swapRef(p1, p2);
-    CHECK(p1.empty());
-    CHECK(p2.empty());
+    swapRef(x, y);
+    CHECK(x == 1);
+    CHECK(y == 2);
 
-    string s = "test";
-    swapRef(s, s);
-    CHECK(s == "test");
-}
-
-TEST_CASE("swapWsk (string): zamiana napisów oraz wyjątek dla nullptr") {
-    string s1 = "pierwszy";
-    string s2 = "";
-
-    swapWsk(&s1, &s2);
-    CHECK(s1.empty());
-    CHECK(s2 == "pierwszy");
-
-    CHECK_THROWS_AS(swapWsk<string>(&s1, nullptr), invalid_argument);
-    CHECK_THROWS_AS(swapWsk<string>(nullptr, &s2), invalid_argument);
+    swapRef(x, y);
+    sortujPareRef(x, y);
+    CHECK(x == 1);
+    CHECK(y == 2);
 }
